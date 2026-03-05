@@ -1,0 +1,132 @@
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+model User {
+  id            String    @id @default(cuid())
+  name          String?
+  email         String    @unique
+  emailVerified DateTime?
+  password      String?
+  image         String?
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+
+  accounts      Account[]
+  sessions      Session[]
+  cellarEntries CellarEntry[]
+  reviews       UserReview[]
+}
+
+model Account {
+  userId            String
+  type              String
+  provider          String
+  providerAccountId String
+  refresh_token     String?
+  access_token      String?
+  expires_at        Int?
+  token_type        String?
+  scope             String?
+  id_token          String?
+  session_state     String?
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([provider, providerAccountId])
+}
+
+model Session {
+  sessionToken String   @unique
+  userId       String
+  expires      DateTime
+  user         User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+}
+
+model VerificationToken {
+  identifier String
+  token      String
+  expires    DateTime
+
+  @@id([identifier, token])
+}
+
+model Wine {
+  id          String   @id @default(cuid())
+  name        String
+  producer    String
+  vintage     Int?
+  region      String?
+  appellation String?
+  country     String?
+  varietal    String?
+  type        String   @default("RED")
+  description String?
+  imageUrl    String?
+  lwinId      String?  @unique
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  cellarEntries CellarEntry[]
+  criticScores  CriticScore[]
+  userReviews   UserReview[]
+}
+
+model CellarEntry {
+  id            String    @id @default(cuid())
+  userId        String
+  wineId        String
+  quantity      Int       @default(1)
+  bottleSize    String    @default("750ml")
+  location      String?
+  bin           String?
+  purchasePrice Float?
+  purchaseDate  DateTime?
+  purchasedFrom String?
+  drinkFrom     Int?
+  drinkUntil    Int?
+  notes         String?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wine Wine @relation(fields: [wineId], references: [id])
+}
+
+model CriticScore {
+  id         String   @id @default(cuid())
+  wineId     String
+  source     String
+  score      Int
+  reviewer   String?
+  note       String?
+  reviewDate String?
+  fetchedAt  DateTime @default(now())
+
+  wine Wine @relation(fields: [wineId], references: [id])
+
+  @@unique([wineId, source])
+}
+
+model UserReview {
+  id          String    @id @default(cuid())
+  userId      String
+  wineId      String
+  score       Int?
+  tastingNote String?
+  dateTasted  DateTime?
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  wine Wine @relation(fields: [wineId], references: [id])
+
+  @@unique([userId, wineId])
+}
